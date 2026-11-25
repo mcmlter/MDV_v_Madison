@@ -390,7 +390,7 @@ function vsHtml() {
   if (Math.abs(diff) < 1) return `${escapeHtml(a.name)} and ${escapeHtml(b.name)} feel about the same right now ${when}`;
   const word = diff < 0 ? 'colder' : 'warmer';
   const absF = Math.abs(diff), absC = absF * 5 / 9;    // a temperature difference: no +32
-  return `It feels <strong class="vs-diff vs-${word}">${fmt(absF, 0)}°F/${fmt(absC, 0)}°C ${word}</strong> at ${escapeHtml(b.name)} than in ${escapeHtml(a.name)} ${when}`;
+  return `It feels <strong class="vs-diff vs-${word}">${fmt(absF, 0)}°F (${fmt(absC, 0)}°C) ${word}</strong> at ${escapeHtml(b.name)} than in ${escapeHtml(a.name)} ${when}`;
 }
 
 // Colour each side by how cold it feels: colder side blue, warmer side red.
