@@ -389,7 +389,8 @@ function vsHtml() {
   const when = `<span class="vs-note">(${escapeHtml(b.name)} as of ${siteTime(b, sb.last.time, false)})</span>`;
   if (Math.abs(diff) < 1) return `${escapeHtml(a.name)} and ${escapeHtml(b.name)} feel about the same right now ${when}`;
   const word = diff < 0 ? 'colder' : 'warmer';
-  return `It feels <strong class="vs-diff vs-${word}">${fmt(Math.abs(diff), 0)} °F ${word}</strong> at ${escapeHtml(b.name)} than in ${escapeHtml(a.name)} ${when}`;
+  const absF = Math.abs(diff), absC = absF * 5 / 9;    // a temperature difference: no +32
+  return `It feels <strong class="vs-diff vs-${word}">${fmt(absF, 0)}°F/${fmt(absC, 0)}°C ${word}</strong> at ${escapeHtml(b.name)} than in ${escapeHtml(a.name)} ${when}`;
 }
 
 function render() {
