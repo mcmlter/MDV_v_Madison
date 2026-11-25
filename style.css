@@ -236,7 +236,7 @@ body:not(.embedded) .spark-wrap { max-height: none; }
 .tile-alt {
   min-height: 1.4em;
   font-family: var(--mono);
-  font-size: 0.93rem;
+  font-size: 1.3rem;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -377,6 +377,7 @@ body:not(.embedded) .spark-wrap { max-height: none; }
   #app { max-width: none; padding: 2.2vh 2.5vw; }
 }
 @media (min-width: 1600px) and (orientation: landscape) {
+  body:not(.embedded) .tile-alt { font-size: 1.6rem; }
   body:not(.embedded) .cc-title { font-size: 3.2rem; }
   body:not(.embedded) .tile-number { font-size: 4rem; }
   body:not(.embedded) .tile-main { flex-basis: 19rem; }
@@ -402,7 +403,7 @@ body:not(.embedded) .spark-wrap { max-height: none; }
   .side-clock { margin-top: 0; white-space: normal; }
   .tile { padding: 0.7rem 0.75rem 0.55rem; }
   .tile-number { font-size: 2.1rem; }
-  .tile-alt { font-size: 0.8rem; }
+  .tile-alt { font-size: 1.05rem; }
   .wind-arrow { width: 1.7rem; height: 1.7rem; }
   .wind-cardinal { font-size: 1.2rem; }
   .feels-like { white-space: normal; font-size: 0.75rem; }
