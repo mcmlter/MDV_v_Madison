@@ -21,11 +21,11 @@
   --accent-light: #eff6ff;
   --warm: #c92a2a;
 
-  /* One colour per side */
-  --mad: #b7121f;                /* Madison: deep red */
-  --mad-line: #d4676f;
-  --mcm: #2563eb;                /* McMurdo: blue */
-  --mcm-line: #6b9bd1;
+  /* Side colours: whichever side feels colder is blue, the other red */
+  --red: #b7121f;
+  --red-line: #d4676f;
+  --blue: #2563eb;
+  --blue-line: #6b9bd1;
 
   --radius-lg: 0.72rem;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
@@ -91,8 +91,8 @@ body:not(.embedded) .spark-wrap { max-height: none; }
   color: var(--text-secondary);
 }
 .vs-diff { font-weight: 700; }
-.vs-colder { color: var(--mcm); }
-.vs-warmer { color: var(--mad); }
+.vs-colder { color: var(--blue); }
+.vs-warmer { color: var(--red); }
 .vs-note { font-size: 0.8em; color: var(--text-muted); white-space: nowrap; }
 .vs-note .tz { font-size: 0.85em; }
 
@@ -106,8 +106,8 @@ body:not(.embedded) .spark-wrap { max-height: none; }
   min-height: 0;
 }
 
-.side-madison { --side: var(--mad); --line: var(--mad-line); }
-.side-boym    { --side: var(--mcm); --line: var(--mcm-line); }
+.tone-warm { --side: var(--red);  --line: var(--red-line); }
+.tone-cold { --side: var(--blue); --line: var(--blue-line); }
 
 .sides.is-shown .tile { animation: tile-in 480ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
 .sides.is-shown .t-wind  { animation-delay: 80ms; }

@@ -30,6 +30,8 @@ or 12 hours (Lake Bonney) are shown as a dash.
 ## Reading the display
 
 - **Units** are °F and mph, with °C and m/s underneath.
+- **Colours:** whichever side feels colder (by wind chill) is blue and the other red;
+  within 1 °F, Madison is red and Lake Bonney blue.
 - **Trend lines** cover the 24 hours up to each station's latest reading. Both sides
   of a row share one y-scale, so the lines can be compared directly.
 - **Wind direction** is the compass point the wind blows *from*; the arrow points

@@ -393,8 +393,19 @@ function vsHtml() {
   return `It feels <strong class="vs-diff vs-${word}">${fmt(absF, 0)}°F/${fmt(absC, 0)}°C ${word}</strong> at ${escapeHtml(b.name)} than in ${escapeHtml(a.name)} ${when}`;
 }
 
+// Colour each side by how cold it feels: colder side blue, warmer side red.
+// Within 1 °F (or missing data) keep the defaults: left red, right blue.
+function tones() {
+  const chill = TILES.find(t => t.id === 'chill');
+  const [a, b] = SITES.map(s => summarize(s, chill));
+  if (a && b && a.value != null && b.value != null && Math.abs(a.value - b.value) >= 1) {
+    return a.value < b.value ? ['tone-cold', 'tone-warm'] : ['tone-warm', 'tone-cold'];
+  }
+  return ['tone-warm', 'tone-cold'];
+}
+
 function render() {
-  const cols = ['col-a', 'col-b'];
+  const cols = tones().map((t, i) => `${i ? 'col-b' : 'col-a'} ${t}`);
   let html = SITES.map((s, i) => headHtml(s, cols[i])).join('');
   for (const tile of TILES) {
     const sums = SITES.map(s => summarize(s, tile));
