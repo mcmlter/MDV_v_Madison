@@ -262,7 +262,8 @@ function yTicks(lo, hi) {
 }
 
 // One line with a light fill, on a y-scale [lo, hi] shared with the other side.
-function sparkline(sum, lo, hi) {
+// mark: optional { value, label } drawn as a dashed line (e.g. freezing) when in range.
+function sparkline(sum, lo, hi, mark) {
   if (!sum || sum.series.filter(p => p.value != null).length < 2) return '';
   const W = 200, H = 40, PAD = 3;
   const { t0, t1 } = sum;
@@ -276,6 +277,13 @@ function sparkline(sum, lo, hi) {
   const axis = ticks.map(v =>
     `<span class="spark-tick" style="top:${(y(v) / H * 100).toFixed(2)}%">${fmt(v, digits)}</span>`).join('');
 
+  let markLine = '', markLabel = '';
+  if (mark && mark.value > lo && mark.value < hi) {
+    const my = y(mark.value).toFixed(1);
+    markLine = `<line class="spark-mark" x1="0" x2="${W}" y1="${my}" y2="${my}" vector-effect="non-scaling-stroke" />`;
+    markLabel = `<span class="spark-mark-label" style="top:${(my / H * 100).toFixed(2)}%">${escapeHtml(mark.label)}</span>`;
+  }
+
   const segs = segments(sum.series);
   const area = segs.filter(sg => sg.length > 1).map(sg =>
     `M${x(sg[0].time).toFixed(1)},${H}L` + sg.map(pt).join('L') + `L${x(sg[sg.length - 1].time).toFixed(1)},${H}Z`).join('');
@@ -285,7 +293,7 @@ function sparkline(sum, lo, hi) {
   const dot = `<span class="spark-dot" style="left:${(x(lp.time) / W * 100).toFixed(2)}%;top:${(y(lp.value) / H * 100).toFixed(2)}%"></span>`;
   return `<div class="spark-axis" aria-hidden="true">${axis}</div>` +
     `<div class="spark-plot"><svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">` +
-    `${grid}<path class="spark-area" d="${area}" /><path class="spark-line" d="${line}" vector-effect="non-scaling-stroke" /></svg>${dot}</div>`;
+    `${grid}<path class="spark-area" d="${area}" />${markLine}<path class="spark-line" d="${line}" vector-effect="non-scaling-stroke" /></svg>${markLabel}${dot}</div>`;
 }
 
 // Shared y-range for one tile across both sides, at least `minSpan` tall.
@@ -373,7 +381,7 @@ function tileHtml(site, tile, sum, range, col) {
         <div class="tile-sub">${sub}</div>
       </div>
       <div class="tile-chart">
-        <div class="spark-wrap">${sparkline(sum, range[0], range[1])}</div>
+        <div class="spark-wrap">${sparkline(sum, range[0], range[1], tile.mark)}</div>
         <div class="spark-caption">${range24}</div>
       </div>
     </article>`;

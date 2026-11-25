@@ -58,9 +58,10 @@ const SITES = [
 // unit / alt = headline and secondary units. minSpan (headline units) is the
 // smallest y-range a trend line draws, so sensor noise doesn't look like a trend.
 // Both sides share one y-scale per tile so the lines can be compared directly.
+// mark = dashed reference line on the trend (headline units), shown when in range.
 const TILES = [
-  { id: 'temp', label: 'Air Temperature', unit: '°F', alt: '°C', digits: 1, minSpan: 4 },
+  { id: 'temp', label: 'Air Temperature', unit: '°F', alt: '°C', digits: 1, minSpan: 4, mark: { value: 32, label: 'freezing' } },
   { id: 'wind', label: 'Wind Speed', unit: 'mph', alt: 'm/s', digits: 1, minSpan: 5 },
   // veryCold (°C): the "colder than the air" pill turns solid blue at or below this.
-  { id: 'chill', label: 'Wind Chill', unit: '°F', alt: '°C', digits: 1, minSpan: 4, veryCold: -25 },
+  { id: 'chill', label: 'Wind Chill', unit: '°F', alt: '°C', digits: 1, minSpan: 4, mark: { value: 32, label: 'freezing' }, veryCold: -25 },
 ];

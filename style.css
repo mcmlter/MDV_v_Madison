@@ -307,6 +307,25 @@ body:not(.embedded) .spark-wrap { max-height: none; }
 .spark-plot { position: absolute; top: 0; bottom: 0; right: 0; left: var(--axis-w); }
 .spark-grid { stroke: var(--border-light); stroke-width: 1px; }
 
+/* Freezing line on the temperature trends */
+.spark-mark {
+  stroke: var(--text-secondary);
+  stroke-width: max(1px, 0.07rem);
+  stroke-dasharray: 5 4;
+}
+.spark-mark-label {
+  position: absolute;
+  left: 0.3rem;
+  transform: translateY(-115%);
+  font-size: 0.66rem;
+  line-height: 1;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.85);   /* readable where it crosses the trend line */
+  padding: 0.05rem 0.2rem;
+  border-radius: 0.2rem;
+  pointer-events: none;
+}
+
 .spark {
   position: absolute;
   top: 0; right: 0; bottom: 0; left: 0;

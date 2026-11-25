@@ -34,6 +34,8 @@ or 12 hours (Lake Bonney) are shown as a dash.
   within 1 °F, Madison is red and Lake Bonney blue.
 - **Trend lines** cover the 24 hours up to each station's latest reading. Both sides
   of a row share one y-scale, so the lines can be compared directly.
+  The temperature graphs have a dashed line at freezing (32 °F) whenever it falls
+  within the graph's range.
 - **Wind direction** is the compass point the wind blows *from*; the arrow points
   the way it's blowing.
 - **Wind chill** uses the US NWS / Environment Canada (2001) formula. It only
