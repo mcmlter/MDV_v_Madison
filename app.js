@@ -1,7 +1,8 @@
 /* =============================================================
    Mad City / McMurdo — app.js
    Madison (SSEC AOSS Tower) on the left, Lake Bonney (MCM LTER
-   BOYM) on the right: air temperature, wind speed and wind chill.
+   BOYM) on the right: air temperature with wind chill, wind speed,
+   and solar radiation with day length.
    No dependencies. Add ?demo to the URL for synthetic data.
    ============================================================= */
 
@@ -74,6 +75,13 @@ function parseTime(s, defaultOffset) {
 
 // ─── Times, in each site's own zone (never the viewer's) ──────
 const timeFormats = new Map();
+// Today's calendar date at the site, as a Date whose UTC fields hold it.
+function localDate(site, d) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: site.timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
+    .formatToParts(d).map(x => [x.type, x.value]));
+  return new Date(Date.UTC(+p.year, +p.month - 1, +p.day));
+}
+
 function siteTime(site, d, withDay = true) {
   if (!timeFormats.has(site.key)) {
     const base = { timeZone: site.timeZone, hour: 'numeric', minute: '2-digit', hour12: true };
@@ -96,6 +104,29 @@ function windChill(tC, vKmh) {
   if (vKmh == null || tC > 10 || vKmh <= 4.8) return tC;
   const v16 = Math.pow(vKmh, 0.16);
   return 13.12 + 0.6215 * tC - 11.37 * v16 + 0.3965 * tC * v16;
+}
+
+// ─── Day length ───────────────────────────────────────────────
+// Hours from sunrise to sunset at latitude `lat` on date `d`, using the sun's
+// declination and the standard −0.833° sunrise altitude (refraction + disc).
+// 24 in polar day, 0 in polar night. Good to a few minutes.
+function dayLengthHours(lat, d) {
+  const rad = Math.PI / 180;
+  const doy = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 86400000;
+  const g = 2 * Math.PI / 365 * (doy - 1);
+  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g)
+    + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);   // radians (NOAA)
+  const cosH = (Math.sin(-0.833 * rad) - Math.sin(lat * rad) * Math.sin(decl)) / (Math.cos(lat * rad) * Math.cos(decl));
+  if (cosH <= -1) return 24;
+  if (cosH >= 1) return 0;
+  return 2 * Math.acos(cosH) / rad / 15;
+}
+
+function dayLengthText(lat, d) {
+  const h = dayLengthHours(lat, d);
+  if (h >= 24) return 'Day length <strong>24 hours</strong> (sun up all day)';
+  if (h <= 0) return 'Day length <strong>0 hours</strong> (sun never rises)';
+  return `Day length <strong>${h.toFixed(1)} hours</strong>`;
 }
 
 // ─── When to ask a site for data again ────────────────────────
@@ -136,9 +167,9 @@ async function fetchWithTimeout(url) {
 
 // SSEC Metobs API: JSON, row order, UTC timestamps ("…Z").
 async function loadSsec(site) {
-  const { temp, wind, dir } = site.symbols;
+  const { temp, wind, dir, solar } = site.symbols;
   const q = new URLSearchParams({
-    symbols: [temp, wind, dir].join(':'),
+    symbols: [temp, wind, dir, solar].join(':'),
     begin: `-${CONFIG.trendHours}:00:00`,
     interval: site.interval,
   });
@@ -147,10 +178,10 @@ async function loadSsec(site) {
   if (json.status !== 'success' || !json.results) throw new Error(json.message || 'bad response');
   const { data, symbols, timestamps } = json.results;
   const col = s => symbols.indexOf(s);
-  const [it, iw, id] = [col(temp), col(wind), col(dir)];
+  const [it, iw, id, is] = [col(temp), col(wind), col(dir), col(solar)];
   return timestamps.map((ts, i) => ({
     time: parseTime(ts, 'Z'),
-    temp: num(data[i][it]), wind: num(data[i][iw]), dir: num(data[i][id]),
+    temp: num(data[i][it]), wind: num(data[i][iw]), dir: num(data[i][id]), solar: num(data[i][is]),
   })).filter(r => r.time);
 }
 
@@ -170,7 +201,8 @@ async function loadMcm(site) {
     if (!time) continue;
     if (!newest) newest = time;
     if (newest - time > CONFIG.trendHours * HOUR) break;
-    rows.push({ time, temp: num(cells[idx[f.temp]]), wind: num(cells[idx[f.wind]]), dir: num(cells[idx[f.dir]]) });
+    rows.push({ time, temp: num(cells[idx[f.temp]]), wind: num(cells[idx[f.wind]]), dir: num(cells[idx[f.dir]]),
+      solar: num(cells[idx[f.solar]]) });
   }
   return rows;
 }
@@ -201,8 +233,11 @@ async function fetchSite(site) {
 const GET = {
   temp: { main: r => (r.temp == null ? null : cToF(r.temp)), alt: r => r.temp },
   wind: { main: r => (r.wind == null ? null : r.wind * MS_TO_MPH), alt: r => r.wind },
+  // Pyranometers read slightly below zero at night; show that as 0.
+  solar: { main: r => (r.solar == null ? null : Math.max(0, r.solar)), alt: () => null },
   chill: { main: r => (r.chill == null ? null : cToF(r.chill)), alt: r => r.chill },
 };
+const CHILL = { id: 'chill' };       // wind chill, for the header line and side colours
 
 // Latest value: newest non-empty reading within the site's freshHours of now.
 // Trend + range: the trendHours ending at the site's newest observation.
@@ -315,6 +350,18 @@ function windArrow(fromDeg) {
 }
 
 // ─── Rendering ────────────────────────────────────────────────
+// Outline of the region (outlines.js) with a dot at the station.
+function outlineSvg(site) {
+  const o = typeof OUTLINES !== 'undefined' && OUTLINES[site.key];
+  if (!o) return '';
+  const pad = 4;
+  return `<svg class="side-outline" viewBox="${-pad} ${-pad} ${(o.w + 2 * pad).toFixed(1)} ${(o.h + 2 * pad).toFixed(1)}" role="img"
+      aria-label="Outline of ${escapeHtml(site.place)} with ${escapeHtml(site.name)} marked">
+      <path class="outline-shape" d="${o.d}" />
+      <circle class="outline-dot" cx="${o.dot[0]}" cy="${o.dot[1]}" r="5.5" />
+    </svg>`;
+}
+
 function headHtml(site, col) {
   const s = store.get(site.key);
   let status;
@@ -329,6 +376,7 @@ function headHtml(site, col) {
   }
   return `
     <header class="side-head ${col} side-${site.key}">
+      ${outlineSvg(site)}
       <h2 class="side-name">${escapeHtml(site.name)}</h2>
       <div class="side-place">${escapeHtml(site.place)}</div>
       <div class="side-detail">${escapeHtml(site.detail)}</div>
@@ -355,14 +403,18 @@ function tileHtml(site, tile, sum, range, col) {
     aria += ` from ${degToCardinal(d)}`;
   }
 
-  if (tile.id === 'chill' && has && sum.last.temp != null) {
-    const diffF = cToF(sum.last.temp) - sum.value;
-    const band = sum.alt <= tile.veryCold ? ' is-very-cold' : '';
-    sub = diffF >= 0.05
-      ? `<span class="feels-like${band}"><strong>${fmt(diffF, tile.digits)} °F</strong> colder than the air</span>`
-      : `<span class="feels-like${band}">Same as the air temperature</span>`;
+  // Wind chill ("feels like") under the air temperature, in a solid box.
+  if (tile.feelsLike && has && sum.last.chill != null) {
+    const c = sum.last.chill;
+    sub = `<span class="feels-like">Feels like <strong>${fmt(cToF(c), tile.digits)} °F</strong> <span class="feels-alt">(${fmt(c, tile.digits)} °C)</span></span>`;
+    aria += `, feels like ${fmt(cToF(c), tile.digits)} ${tile.unit}`;
   } else if (!has) {
     sub = '<span>No recent reading</span>';
+  }
+
+  // Day length under solar radiation (for today, in the site's own calendar).
+  if (tile.dayLength && site.lat != null) {
+    sub += `<span class="day-length">${dayLengthText(site.lat, localDate(site, new Date()))}</span>`;
   }
 
   const range24 = sum && sum.min != null
@@ -390,8 +442,7 @@ function tileHtml(site, tile, sum, range, col) {
 // One line comparing how cold it feels on each side right now.
 function vsHtml() {
   const [a, b] = SITES;
-  const chill = TILES.find(t => t.id === 'chill');
-  const sa = summarize(a, chill), sb = summarize(b, chill);
+  const sa = summarize(a, CHILL), sb = summarize(b, CHILL);
   if (!sa || !sb || sa.value == null || sb.value == null) return '';
   const diff = sb.value - sa.value;
   const when = `<span class="vs-note">(${escapeHtml(b.name)} as of ${siteTime(b, sb.last.time, false)})</span>`;
@@ -404,8 +455,7 @@ function vsHtml() {
 // Colour each side by how cold it feels: colder side blue, warmer side red.
 // Within 1 °F (or missing data) keep the defaults: left red, right blue.
 function tones() {
-  const chill = TILES.find(t => t.id === 'chill');
-  const [a, b] = SITES.map(s => summarize(s, chill));
+  const [a, b] = SITES.map(s => summarize(s, CHILL));
   if (a && b && a.value != null && b.value != null && Math.abs(a.value - b.value) >= 1) {
     return a.value < b.value ? ['tone-cold', 'tone-warm'] : ['tone-warm', 'tone-cold'];
   }
@@ -454,8 +504,8 @@ function demoRows(site) {
     const day = Math.sin(((t / HOUR) % 24 - (madison ? 12 : 1)) / 24 * 2 * Math.PI);
     const n = (Math.sin(t / 7e5) + Math.sin(t / 2.3e6)) * 0.5;
     rows.push(madison
-      ? { time: new Date(t), temp: 1 + 4 * day + n, wind: Math.max(0, 5 + 2 * n), dir: (290 + 30 * n + 360) % 360 }
-      : { time: new Date(t), temp: -6 + 3 * day + n, wind: Math.max(0, 4 + 3 * n), dir: (60 + 40 * n + 360) % 360 });
+      ? { time: new Date(t), temp: 1 + 4 * day + n, wind: Math.max(0, 5 + 2 * n), dir: (290 + 30 * n + 360) % 360, solar: Math.max(0, 450 * day + 20 * n) }
+      : { time: new Date(t), temp: -6 + 3 * day + n, wind: Math.max(0, 4 + 3 * n), dir: (60 + 40 * n + 360) % 360, solar: 350 + 250 * day + 20 * n });
   }
   return rows;
 }

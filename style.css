@@ -62,7 +62,7 @@ body {
 
 /* Opened directly (not in an iframe): fill the screen. */
 body:not(.embedded) #app { min-height: 100vh; min-height: 100dvh; }
-body:not(.embedded) .sides { flex: 1; grid-template-rows: auto repeat(3, 1fr); }
+body:not(.embedded) .sides { flex: 1; grid-template-rows: auto; grid-auto-rows: 1fr; }
 body:not(.embedded) .spark-wrap { max-height: none; }
 
 /* --- Header -------------------------------------------------- */
@@ -111,7 +111,7 @@ body:not(.embedded) .spark-wrap { max-height: none; }
 
 .sides.is-shown .tile { animation: tile-in 480ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
 .sides.is-shown .t-wind  { animation-delay: 80ms; }
-.sides.is-shown .t-chill { animation-delay: 160ms; }
+.sides.is-shown .t-solar { animation-delay: 160ms; }
 
 @keyframes tile-in {
   from { opacity: 0; transform: translateY(0.7rem); }
@@ -130,14 +130,25 @@ body:not(.embedded) .spark-wrap { max-height: none; }
   box-shadow: var(--shadow);
   padding: 0.9rem 1.15rem 0.85rem;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto 1fr auto;
   grid-template-areas:
-    "name   time"
-    "place  time"
-    "detail clock";
+    "map name   time"
+    "map place  time"
+    "map detail clock";
   gap: 0 1rem;
   align-items: baseline;
 }
+
+/* Region outline (Wisconsin / Antarctica) left of the name, in the side's colour */
+.side-outline {
+  grid-area: map;
+  align-self: center;
+  height: 4.6rem;
+  width: auto;
+  overflow: visible;
+}
+.outline-shape { fill: var(--side); }
+.outline-dot { fill: #fff; stroke: var(--text-primary); stroke-width: 2.5; }
 
 .side-name {
   grid-area: name;
@@ -264,23 +275,25 @@ body:not(.embedded) .spark-wrap { max-height: none; }
 .wind-cardinal { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.01em; }
 .wind-deg { font-size: 0.79rem; font-family: var(--mono); color: var(--text-muted); }
 
-/* Wind chill: "x °F colder than the air" pill. Solid blue when very cold
-   (threshold in config.js). */
+/* Wind chill: "Feels like" box under the air temperature, solid in the
+   side's colour (blue for the colder side, red for the warmer). */
 .feels-like {
   display: inline-flex;
   align-items: baseline;
-  gap: 0.3em;
-  padding: 0.15rem 0.65rem;
-  border: 1px solid rgba(37, 99, 235, 0.3);
-  border-radius: 100px;
-  background: var(--accent-light);
-  color: var(--accent);
-  font-size: 0.86rem;
-  line-height: 1.4;
-  white-space: nowrap;
+  flex-wrap: wrap;
+  gap: 0 0.35em;
+  margin-top: 0.35rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 0.45rem;
+  background: var(--side);
+  color: #fff;
+  font-size: 1.05rem;
+  line-height: 1.35;
 }
-.feels-like strong { font-weight: 600; color: inherit; }
-.feels-like.is-very-cold { background: var(--accent); border-color: var(--accent); color: #fff; }
+.feels-like strong { font-weight: 700; font-size: 1.2em; }
+.day-length { font-size: 0.93rem; color: var(--text-secondary); }
+.day-length strong { color: var(--text-primary); font-weight: 600; }
+.feels-alt { opacity: 0.85; font-size: 0.9em; white-space: nowrap; }
 
 /* --- Trend line ---------------------------------------------- */
 .spark-wrap {
@@ -414,10 +427,12 @@ body:not(.embedded) .spark-wrap { max-height: none; }
   .sides { gap: 0.5rem; }
   .side-head {
     padding: 0.7rem 0.75rem;
-    grid-template-columns: 1fr;
-    grid-template-areas: "name" "place" "time" "clock";
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "map name" "map place" "time time" "clock clock";
+    column-gap: 0.6rem;
   }
   .side-name { font-size: 1.5rem; }
+  .side-outline { height: 3rem; }
   .side-detail { display: none; }
   .obs-time, .side-clock { text-align: left; margin-top: 0.3rem; }
   .side-clock { margin-top: 0; white-space: normal; }
@@ -427,7 +442,7 @@ body:not(.embedded) .spark-wrap { max-height: none; }
   .tile-alt { font-size: 1.05rem; }
   .wind-arrow { width: 1.7rem; height: 1.7rem; }
   .wind-cardinal { font-size: 1.2rem; }
-  .feels-like { white-space: normal; font-size: 0.75rem; }
+  .feels-like { font-size: 0.86rem; padding: 0.3rem 0.6rem; }
   :root { --axis-w: 2rem; }
   #cc-footer { flex-direction: column; align-items: flex-start; }
 }

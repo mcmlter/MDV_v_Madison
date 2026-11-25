@@ -15,8 +15,9 @@ const CONFIG = {
 
 // ─── The two sides (left, right) ─────────────────────────────
 // source:      'ssec' (SSEC Metobs API) or 'mcm' (MCM LTER logger proxy)
-// fields:      where to find air temperature (°C), wind speed (m/s) and wind
-//              direction (° from) in that source
+// fields:      where to find air temperature (°C), wind speed (m/s), wind
+//              direction (° from) and incoming solar radiation (W/m²) in that source
+// lat:         latitude, for the day length shown under solar radiation
 // timeZone:    IANA zone for observation times; tzLabel overrides the zone's
 //              own short name (e.g. the loggers' fixed "UTC+13")
 // freshHours:  values older than this (from now) are shown as a dash
@@ -29,7 +30,8 @@ const SITES = [
     detail: 'AOSS Tower, UW–Madison',
     source: 'ssec',
     url: 'https://metobs.ssec.wisc.edu/api/data.json',
-    symbols: { temp: 'aoss.tower.air_temp', wind: 'aoss.tower.wind_speed', dir: 'aoss.tower.wind_direction' },
+    symbols: { temp: 'aoss.tower.air_temp', wind: 'aoss.tower.wind_speed', dir: 'aoss.tower.wind_direction', solar: 'aoss.tower.solar_flux' },
+    lat: 43.0707,               // for day length
     interval: '5m',
     timeZone: 'America/Chicago',
     freshHours: 2,
@@ -43,7 +45,8 @@ const SITES = [
     detail: 'MCM LTER met station BOYM',
     source: 'mcm',
     url: 'https://mcm-proxy.uwcfl.workers.dev/met/boym',
-    fields: { temp: 'air_temp_3m', wind: 'wind_spd_avg', dir: 'wind_direction' },
+    fields: { temp: 'air_temp_3m', wind: 'wind_spd_avg', dir: 'wind_direction', solar: 'sw_rad_in' },
+    lat: -77.7146,              // for day length
     timeZone: 'Etc/GMT-13',     // fixed UTC+13 like the loggers (IANA sign is inverted)
     tzLabel: 'UTC+13',
     loggerUtcOffset: '+13:00',  // used only if a timestamp arrives without an offset
@@ -60,8 +63,9 @@ const SITES = [
 // Both sides share one y-scale per tile so the lines can be compared directly.
 // mark = dashed reference line on the trend (headline units), shown when in range.
 const TILES = [
-  { id: 'temp', label: 'Air Temperature', unit: '°F', alt: '°C', digits: 1, minSpan: 4, mark: { value: 32, label: 'freezing' } },
+  // feelsLike: show the wind chill in a box under the reading.
+  { id: 'temp', label: 'Air Temperature', unit: '°F', alt: '°C', digits: 1, minSpan: 4, mark: { value: 32, label: 'freezing' }, feelsLike: true },
   { id: 'wind', label: 'Wind Speed', unit: 'mph', alt: 'm/s', digits: 1, minSpan: 5 },
-  // veryCold (°C): the "colder than the air" pill turns solid blue at or below this.
-  { id: 'chill', label: 'Wind Chill', unit: '°F', alt: '°C', digits: 1, minSpan: 4, mark: { value: 32, label: 'freezing' }, veryCold: -25 },
+  // dayLength: show today's sunrise-to-sunset hours under the reading.
+  { id: 'solar', label: 'Solar Radiation', unit: 'W/m²', digits: 0, minSpan: 50, dayLength: true },
 ];

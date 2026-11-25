@@ -2,7 +2,8 @@
 
 A live side-by-side weather comparison: **Madison, Wisconsin** on the left and
 **Lake Bonney** in Antarctica's McMurdo Dry Valleys on the right. Each side shows
-air temperature, wind speed and wind chill, with a 24-hour trend line, and a line
+air temperature (with wind chill), wind speed and solar radiation (with day length),
+each with a 24-hour trend line, and a line
 across the top says how much colder (or warmer) it feels at Lake Bonney right now.
 
 The page works on phones, desktops and large lobby displays, and can be embedded
@@ -40,10 +41,15 @@ or 12 hours (Lake Bonney) are shown as a dash.
   the way it's blowing.
 - **Wind chill** uses the US NWS / Environment Canada (2001) formula. It only
   applies at or below 50 °F (10 °C) with wind above 3 mph (4.8 km/h); otherwise it
-  equals the air temperature. The pill under it gives the difference from the air
-  temperature, and turns solid blue at −13 °F (−25 °C) or colder. The formula
+  equals the air temperature. It's shown as "Feels like" in a solid box under the
+  air temperature, in that side's colour. The formula
   assumes wind measured at 10 m; Lake Bonney's anemometer is at 3 m, so its wind
   chill is slightly milder than a standard one would be.
+- **Solar radiation** is incoming shortwave (W/m²); small negative night-time
+  readings are shown as 0. **Day length** under it is today's sunrise-to-sunset
+  time at the station's latitude, calculated from the date (24 hours in polar day).
+- **Outlines** beside each name show Wisconsin and Antarctica, with a dot at the
+  station (US Census and Natural Earth boundaries, simplified).
 - **The comparison line** at the top uses wind chill ("feels like") from each
   side's latest reading.
 
@@ -67,6 +73,7 @@ the wind-chill colour threshold.
 |---|---|
 | `index.html` | Page shell, header and footer credits |
 | `config.js` | Stations and settings |
-| `app.js` | Fetching, wind chill, rendering |
+| `app.js` | Fetching, wind chill, day length, rendering |
+| `outlines.js` | Wisconsin and Antarctica outline shapes |
 | `style.css` | Layout and styling |
 | `img/` | MCM LTER logo and app icons |
