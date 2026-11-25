@@ -1,13 +1,11 @@
 /* =============================================================
-   MCM Current Conditions — style.css
+   Mad City / McMurdo — style.css
    Light theme, WordPress 2024 compatible, no external fonts.
-   Tokens copied from the main viewer's style.css so this folder
-   stands alone in its own repo.
 
    Scaling: every size is in rem, and the root font-size is fluid
    (driven by viewport width AND height), so the same layout reads
    on a phone, a laptop, and a lobby TV. Breakpoints below only
-   change layout (column count, fill-the-screen), not sizes.
+   change layout, not sizes.
    ============================================================= */
 
 /* --- Tokens -------------------------------------------------- */
@@ -21,29 +19,25 @@
   --text-muted: #8a877f;
   --accent: #2563eb;
   --accent-light: #eff6ff;
-  --warm: #c92a2a;               /* feels-like above 0 °C */
-  --warm-light: #fff5f5;
-  --good: #2f9e44;
-  --line-default: #6b9bd1;       /* sparklines (soft blue) */
-  --line-solar: #d4a43c;         /* solar radiation sparkline (soft gold) */
-  --series-a: #2563eb;           /* single value / first of a group (accent) */
-  --series-b: #0c8599;           /* second of a group (viewer palette teal) */
-  --series-c: #e8590c;
-  --radius: 0.43rem;
+  --warm: #c92a2a;
+
+  /* One colour per side */
+  --mad: #b7121f;                /* Madison: deep red */
+  --mad-line: #d4676f;
+  --mcm: #2563eb;                /* McMurdo: blue */
+  --mcm-line: #6b9bd1;
+
   --radius-lg: 0.72rem;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 
   --gap: 0.86rem;
-  --axis-w: 2.5rem;              /* sparkline y-axis label gutter */
-  --transition-ms: 550ms;
+  --axis-w: 2.5rem;              /* trend-line y-axis label gutter */
 }
 
 /* Fluid root size: 14px on phones/laptops → ~19px at 1080p → ~34px at 4K. */
-html {
-  font-size: clamp(14px, calc(0.6vmin + 0.45vw + 4px), 40px);
-}
+html { font-size: clamp(14px, calc(0.6vmin + 0.45vw + 4px), 40px); }
 
 /* --- Reset --------------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -60,7 +54,7 @@ body {
 #app {
   max-width: 86rem;
   margin: 0 auto;
-  padding: 1.15rem 1.4rem 1.7rem;
+  padding: 1.15rem 1.4rem 1.4rem;
   display: flex;
   flex-direction: column;
   gap: var(--gap);
@@ -68,24 +62,13 @@ body {
 
 /* Opened directly (not in an iframe): fill the screen. */
 body:not(.embedded) #app { min-height: 100vh; min-height: 100dvh; }
-body:not(.embedded) #stage { flex: 1; display: flex; }
-body:not(.embedded) .site-card { flex: 1; display: flex; flex-direction: column; }
-body:not(.embedded) .tiles { flex: 1; }
-body:not(.embedded) .spark-wrap { max-height: none; }   /* sparklines absorb spare height; minSpan keeps them honest */
+body:not(.embedded) .sides { flex: 1; grid-template-rows: auto repeat(3, 1fr); }
+body:not(.embedded) .spark-wrap { max-height: none; }
 
 /* --- Header -------------------------------------------------- */
-#cc-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.86rem;
-  flex-wrap: wrap;
-}
+#cc-header { text-align: center; }
 
 .cc-kicker {
-  display: flex;
-  align-items: center;
-  gap: 0.57rem;
   font-size: 0.79rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -93,195 +76,129 @@ body:not(.embedded) .spark-wrap { max-height: none; }   /* sparklines absorb spa
   color: var(--text-muted);
 }
 
-.cc-clock-wrap {
-  display: flex;
-  align-items: baseline;
-  gap: 0.57rem;
+.cc-title {
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
+.cc-slash { color: var(--text-muted); font-weight: 300; margin: 0 0.1em; }
 
-.cc-clock-label {
-  font-size: 0.64rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-}
-
-#cc-clock {
-  font-family: var(--mono);
-  font-size: 0.86rem;
+.vs-line {
+  margin-top: 0.4rem;
+  min-height: 1.5em;
+  font-size: 1.05rem;
   color: var(--text-secondary);
 }
+.vs-diff { font-weight: 700; }
+.vs-colder { color: var(--mcm); }
+.vs-warmer { color: var(--mad); }
+.vs-note { font-size: 0.8em; color: var(--text-muted); white-space: nowrap; }
+.vs-note .tz { font-size: 0.85em; }
 
-/* "Feels like" line under air temperature */
-/* "Feels like" pill under air temperature, in the dashboard's light blue */
-.feels-like {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.3em;
-  padding: 0.15rem 0.65rem;
-  border: 1px solid rgba(37, 99, 235, 0.3);      /* --accent at 30 % */
-  border-radius: 100px;
-  background: var(--accent-light);
-  color: var(--accent);
-  font-size: 0.86rem;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-.feels-like strong { font-weight: 600; color: inherit; }
-/* Feels-like bands (thresholds in config.js): solid blue when very cold, red above 0 °C. */
-.feels-like.is-very-cold {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-.feels-like.is-warm {
-  background: var(--warm-light);
-  border-color: rgba(201, 42, 42, 0.3);           /* --warm at 30 % */
-  color: var(--warm);
-}
-
-/* Pressure tendency reuses the wind-direction block, a size smaller
-   (it sits in a single-width tile). */
-.side-stat .wind-cardinal { font-size: 1.35rem; }
-.side-stat .wind-arrow { width: 1.9rem; height: 1.9rem; }
-.side-stat .wind-deg { white-space: nowrap; }
-
-/* --- Stage + transition ------------------------------------- */
-#stage {
-  position: relative;
-  overflow: hidden;
+/* --- The two sides ------------------------------------------ */
+/* One grid, two columns: row 1 the station headings, then one row per
+   tile, so matching tiles always line up across the two sides. */
+.sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap) calc(var(--gap) * 2);
   min-height: 0;
 }
 
-.site-card {
-  width: 100%;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
-  padding: 1.4rem 1.6rem 1.6rem;
-  min-height: 22rem;
-  transition:
-    opacity var(--transition-ms) ease,
-    transform var(--transition-ms) cubic-bezier(0.22, 0.61, 0.36, 1);
-}
+.side-madison { --side: var(--mad); --line: var(--mad-line); }
+.side-boym    { --side: var(--mcm); --line: var(--mcm-line); }
 
-.site-card.is-leaving  { opacity: 0; transform: translateX(-3%); }
-.site-card.is-entering { opacity: 0; transform: translateX(3%); transition: none; }
-
-/* Tiles cascade in after the card lands */
-.site-card.is-shown .tile {
-  animation: tile-in 480ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
-}
-.site-card.is-shown .tile:nth-child(2) { animation-delay: 60ms; }
-.site-card.is-shown .tile:nth-child(3) { animation-delay: 120ms; }
-.site-card.is-shown .tile:nth-child(4) { animation-delay: 180ms; }
-.site-card.is-shown .tile:nth-child(5) { animation-delay: 240ms; }
-.site-card.is-shown .tile:nth-child(6) { animation-delay: 300ms; }
+.sides.is-shown .tile { animation: tile-in 480ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+.sides.is-shown .t-wind  { animation-delay: 80ms; }
+.sides.is-shown .t-chill { animation-delay: 160ms; }
 
 @keyframes tile-in {
   from { opacity: 0; transform: translateY(0.7rem); }
   to   { opacity: 1; transform: none; }
 }
-
 @media (prefers-reduced-motion: reduce) {
-  .site-card,
-  .site-card.is-leaving,
-  .site-card.is-entering { transform: none; }
-  .site-card.is-shown .tile { animation: none; }
+  .sides.is-shown .tile { animation: none; }
 }
 
-/* --- Site heading ------------------------------------------- */
-.site-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 0.57rem 1.4rem;
-  flex-wrap: wrap;
-  padding-bottom: 1rem;
-  margin-bottom: 1.3rem;
-  border-bottom: 1px solid var(--border-light);
+/* --- Station heading ---------------------------------------- */
+.side-head {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 0.3rem solid var(--side);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: 0.9rem 1.15rem 0.85rem;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "name   time"
+    "place  time"
+    "detail clock";
+  gap: 0 1rem;
+  align-items: baseline;
 }
 
-/* Logo + station name/code, side by side. Logo is sized to the two lines. */
-.site-title {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  min-width: 0;
-}
-
-.site-logo {
-  height: 4.4rem;
-  width: auto;
-  flex-shrink: 0;
-}
-
-.site-name {
-  font-size: 2.4rem;
+.side-name {
+  grid-area: name;
+  font-size: 2.1rem;
   font-weight: 650;
   line-height: 1.1;
   letter-spacing: -0.015em;
+  color: var(--side);
 }
-
-.site-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.57rem;
-  margin-top: 0.43rem;
-  font-size: 0.86rem;
-  color: var(--text-secondary);
-}
-
-.site-code { font-family: var(--mono); color: var(--text-muted); }
+.side-place  { grid-area: place; font-size: 0.93rem; color: var(--text-secondary); }
+.side-detail { grid-area: detail; font-size: 0.79rem; color: var(--text-muted); }
 
 .obs-time {
+  grid-area: time;
+  align-self: start;
   text-align: right;
   font-size: 0.86rem;
   color: var(--text-secondary);
 }
-
 .obs-time strong {
   display: block;
   font-family: var(--mono);
   font-size: 1rem;
   color: var(--text-primary);
+  white-space: nowrap;
 }
+.obs-time.is-stale, .obs-time.is-stale strong { color: var(--warm); }
 
-/* Time-zone suffix on observation times ("UTC+13"): much smaller than the time */
+.side-clock {
+  grid-area: clock;
+  text-align: right;
+  font-size: 0.79rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.local-clock { font-family: var(--mono); color: var(--text-secondary); }
+
+/* Time-zone suffix ("CST", "UTC+13"): much smaller than the time */
 .tz {
-  font-size: 0.62em;
+  font-size: 0.7em;
   font-weight: 400;
   color: var(--text-muted);
   letter-spacing: 0.02em;
 }
 
 /* --- Tiles --------------------------------------------------- */
-/* Default (tablet → TV): 3 columns, 3 tiles on top and wind, pressure and
-   the location map below. (A `wide` tile would span two columns.) */
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-flow: row dense;
-  gap: var(--gap);
-}
-
-.tile.wide { grid-column: span 2; }
-
-/* Wide grouped tile: put the readings side by side. */
-.tile.wide .pair { flex-direction: row; gap: 1rem 2.5rem; flex-wrap: wrap; }
-.tile.wide .pair-row { flex: 0 1 auto; grid-template-columns: auto auto; justify-content: start; column-gap: 1.2rem; }
-
+/* Narrow: value on top, trend line underneath. Wide (below): side by side. */
 .tile {
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
   padding: 1rem 1.15rem 0.8rem;
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.3rem 1.2rem;
   min-width: 0;
 }
+
+.tile-main { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.tile-chart { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; min-height: 0; }
 
 .tile-label {
   font-size: 0.79rem;
@@ -290,7 +207,6 @@ body:not(.embedded) .spark-wrap { max-height: none; }   /* sparklines absorb spa
   letter-spacing: 0.06em;
   color: var(--text-muted);
   line-height: 1.3;
-  min-height: 2.6em;            /* two lines, so numbers line up across tiles */
 }
 
 .tile-value {
@@ -299,7 +215,6 @@ body:not(.embedded) .spark-wrap { max-height: none; }   /* sparklines absorb spa
   align-items: baseline;
   gap: 0 0.4rem;
   font-variant-numeric: tabular-nums;
-  min-width: 0;
 }
 
 .tile-number {
@@ -309,14 +224,21 @@ body:not(.embedded) .spark-wrap { max-height: none; }   /* sparklines absorb spa
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
+.tile.no-value .tile-number { color: var(--text-muted); }
 
 .tile-unit {
-  font-size: 0.86rem;
+  font-size: 0.93rem;
   font-family: var(--mono);
   color: var(--text-muted);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.tile-alt {
+  min-height: 1.4em;
+  font-family: var(--mono);
+  font-size: 0.93rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .tile-sub {
@@ -324,155 +246,52 @@ body:not(.embedded) .spark-wrap { max-height: none; }   /* sparklines absorb spa
   align-items: center;
   flex-wrap: wrap;
   gap: 0.2rem 0.43rem;
-  min-height: 1.3rem;
   font-size: 0.86rem;
   color: var(--text-secondary);
 }
+.tile-sub:empty { display: none; }
 
 /* Wind direction, beside the speed */
 .wind-dir {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  margin-left: 1.2rem;
-  padding-left: 1.2rem;
-  border-left: 1px solid var(--border-light);
-  align-self: center;
+  flex-basis: 100%;              /* its own line, under the speed */
+  margin: 0.25rem 0 0.1rem;
 }
+.wind-arrow { width: 2.2rem; height: 2.2rem; flex-shrink: 0; color: var(--text-primary); }
+.wind-dir-text { display: flex; flex-direction: column; line-height: 1.1; }
+.wind-cardinal { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.01em; }
+.wind-deg { font-size: 0.79rem; font-family: var(--mono); color: var(--text-muted); }
 
-.wind-arrow {
-  width: 2.4rem;
-  height: 2.4rem;
-  flex-shrink: 0;
-  color: var(--text-primary);
-}
-
-.wind-dir-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.1;
-}
-
-.wind-cardinal {
-  font-size: 1.9rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.wind-deg {
-  font-size: 0.79rem;
-  font-family: var(--mono);
-  color: var(--text-muted);
-}
-
-.tile.no-value .tile-number,
-.pair-row.no-value .tile-number { color: var(--text-muted); }
-
-/* Grouped tile (e.g. shallow + deep O₂) */
-.pair { display: flex; flex-direction: column; gap: 0.5rem; }
-
-.pair-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas: "name value" "range range";
+/* Wind chill: "x °F colder than the air" pill. Solid blue when very cold
+   (threshold in config.js). */
+.feels-like {
+  display: inline-flex;
   align-items: baseline;
-  column-gap: 0.5rem;
-}
-
-.pair-name {
-  grid-area: name;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
+  gap: 0.3em;
+  padding: 0.15rem 0.65rem;
+  border: 1px solid rgba(37, 99, 235, 0.3);
+  border-radius: 100px;
+  background: var(--accent-light);
+  color: var(--accent);
   font-size: 0.86rem;
-  color: var(--text-secondary);
+  line-height: 1.4;
+  white-space: nowrap;
 }
+.feels-like strong { font-weight: 600; color: inherit; }
+.feels-like.is-very-cold { background: var(--accent); border-color: var(--accent); color: #fff; }
 
-.pair-row .tile-value { grid-area: value; justify-content: flex-end; }
-.pair-row .tile-number { font-size: 1.9rem; }
-
-.pair-range {
-  grid-area: range;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.swatch {
-  width: 1.1rem;
-  height: 0;
-  border-top: max(2px, 0.14rem) solid var(--series-a);
-  flex-shrink: 0;
-}
-.swatch.s-b { border-top-style: dashed; border-top-color: var(--series-b); }
-.swatch.s-c { border-top-style: dotted; border-top-color: var(--series-c); }
-
-/* --- Wind-direction arrows on the wind trend line ----------- */
-.wind-arrows { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
-.wind-arrow-mini {
-  position: absolute;
-  width: 0.95rem;
-  height: 0.95rem;
-  margin: -0.475rem 0 0 -0.475rem;
-  color: #000;
-  pointer-events: auto;          /* hover shows the direction */
-}
-.wind-arrows .wind-arrow-mini .wind-arrow { display: block; width: 100%; height: 100%; color: inherit; }
-@media (max-width: 700px) {
-  .wind-arrows, .wind-key { display: none; }
-}
-
-/* --- Locator map tile --------------------------------------- */
-/* The SVG takes the height the row gives it (set by the other tiles), and
-   the image fits inside it, so the map never makes its row taller. */
-.map-svg {
-  flex: 1 1 0;
-  min-height: 9rem;
-  width: 100%;
-  margin-top: 0.43rem;
-  display: block;
-}
-
-/* Dark dots with a white ring show on both snow and bare ground */
-.map-dot circle:not(.hit) {
-  fill: rgba(26, 25, 23, 0.85);
-  stroke: #fff;
-  stroke-width: 1.5px;
-}
-.map-dot .hit { fill: transparent; }
-.map-dot:not(.stale) { cursor: pointer; }
-.map-dot:not(.stale):hover circle:not(.hit) { fill: var(--accent-light); stroke: var(--accent); }
-.map-dot.stale circle:not(.hit) { fill: rgba(26, 25, 23, 0.35); stroke-dasharray: 2 2; }
-
-.map-here {
-  fill: var(--accent);
-  stroke: #fff;
-  stroke-width: 2.5px;
-}
-.map-here-halo { fill: var(--accent); opacity: 0.3; }
-
-/* --- Sparkline colours --------------------------------------
-   Each tile sets --line for its sparkline, fill and end dot: soft blue,
-   with soft gold for solar radiation. */
-.tile    { --line: var(--line-default); }
-.v-solar { --line: var(--line-solar); }
-
-/* --- Sparkline ----------------------------------------------- */
+/* --- Trend line ---------------------------------------------- */
 .spark-wrap {
   position: relative;
   flex: 1 1 auto;
-  min-height: 2.6rem;
-  max-height: 8rem;             /* when embedded (sized to content) */
+  min-height: 3.2rem;
+  max-height: 8rem;              /* when embedded (sized to content) */
   margin-top: 0.43rem;
 }
 
-/* Y-axis: tick labels in a left gutter, plot area to the right of it. */
-.spark-axis {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: calc(var(--axis-w) - 0.35rem);
-}
+.spark-axis { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--axis-w) - 0.35rem); }
 
 .spark-tick {
   position: absolute;
@@ -485,18 +304,8 @@ body:not(.embedded) .spark-wrap { max-height: none; }   /* sparklines absorb spa
   white-space: nowrap;
 }
 
-.spark-plot {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  left: var(--axis-w);
-}
-
-.spark-grid {
-  stroke: var(--border-light);
-  stroke-width: 1px;
-}
+.spark-plot { position: absolute; top: 0; bottom: 0; right: 0; left: var(--axis-w); }
+.spark-grid { stroke: var(--border-light); stroke-width: 1px; }
 
 .spark {
   position: absolute;
@@ -508,17 +317,14 @@ body:not(.embedded) .spark-wrap { max-height: none; }   /* sparklines absorb spa
 
 .spark-line {
   fill: none;
-  stroke: var(--line, var(--series-a));
+  stroke: var(--line);
   stroke-width: max(2px, 0.14rem);
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.spark-line.s-b { stroke: var(--series-b); stroke-dasharray: 5 3; }
-.spark-line.s-c { stroke: var(--series-c); stroke-dasharray: 1.5 3; }
 
-/* A light tint of the line colour (opacity rather than color-mix(), which
-   browsers older than Chrome 111 don't know and would draw as solid black). */
-.spark-area { fill: var(--line, var(--series-a)); fill-opacity: 0.09; }
+/* Opacity rather than color-mix(), which older browsers draw as solid black. */
+.spark-area { fill: var(--line); fill-opacity: 0.1; }
 
 .spark-dot {
   position: absolute;
@@ -526,85 +332,17 @@ body:not(.embedded) .spark-wrap { max-height: none; }   /* sparklines absorb spa
   height: 0.57rem;
   margin: -0.285rem 0 0 -0.285rem;
   border-radius: 50%;
-  background: var(--line, var(--series-a));
+  background: var(--side);
   box-shadow: 0 0 0 2px var(--surface);
 }
-.spark-dot.s-b { background: var(--series-b); }
-.spark-dot.s-c { background: var(--series-c); }
 
 .spark-caption {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0 0.8rem;
   font-size: 0.75rem;
   color: var(--text-muted);
-  min-height: 1.5em;            /* keeps tiles level when the range is hidden */
+  min-height: 1.5em;
+  margin-top: 0.2rem;
 }
 
-/* Historical average: dashed grey line behind the data, with a key */
-.spark-ref {
-  fill: none;
-  stroke: var(--text-muted);
-  stroke-width: max(1.5px, 0.1rem);
-  stroke-dasharray: 4 3;
-  stroke-linecap: round;
-  opacity: 0.85;
-}
-
-.avg-key {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  white-space: nowrap;
-}
-
-.swatch.s-avg { border-top: max(2px, 0.14rem) dashed var(--text-muted); }
-
-/* Top of a tile: label / value / sub on the left, extras (records) on the right.
-   Wraps the extras underneath when the tile is too narrow for both. */
-.tile-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-}
-
-.tile-main {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-/* Record high / low for this date + hour (air temperature): upper right */
-.tile-records {
-  display: grid;
-  grid-template-columns: auto auto auto;
-  align-items: baseline;
-  justify-content: end;
-  gap: 0.05rem 0.4rem;
-  font-size: 0.79rem;
-  color: var(--text-secondary);
-  text-align: right;
-  flex: 0 0 auto;
-}
-
-.tile-records .rec-label {
-  grid-column: 1 / -1;
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-}
-
-.rec-year { color: var(--text-muted); font-size: 0.9em; }
-
-/* Min / max values in the range captions */
 .range-val {
   font-family: var(--mono);
   font-size: 1.08em;
@@ -613,126 +351,78 @@ body:not(.embedded) .spark-wrap { max-height: none; }   /* sparklines absorb spa
   font-variant-numeric: tabular-nums;
 }
 
-/* --- Messages ----------------------------------------------- */
-.cc-message {
-  margin: auto;
-  padding: 4rem 1rem;
-  text-align: center;
-  font-size: 1rem;
+/* --- Footer -------------------------------------------------- */
+#cc-footer {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.72rem;
   color: var(--text-muted);
-  font-style: italic;
+  line-height: 1.45;
 }
-
-/* --- Footer: site chips + progress -------------------------- */
-#cc-footer { display: flex; flex-direction: column; gap: 0.7rem; }
-
-#site-dots { display: flex; flex-wrap: wrap; gap: 0.43rem; }
-
-.site-dot {
-  padding: 0.2rem 0.64rem;
-  border: 1px solid var(--border);
-  border-radius: 100px;
-  background: var(--surface);
-  font-family: var(--mono);
-  font-size: 0.79rem;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
-}
-
-.site-dot:hover { border-color: var(--accent); color: var(--accent); }
-
-.site-dot.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-
-.site-dot.stale {
-  color: var(--text-muted);
-  border-style: dashed;
-  cursor: default;
-  opacity: 0.7;
-}
-.site-dot.stale:hover { border-color: var(--border); color: var(--text-muted); }
-
-#progress {
-  height: 0.2rem;
-  background: var(--border-light);
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-#progress-bar {
-  height: 100%;
-  width: 0;
-  background: var(--accent);
-  border-radius: 2px;
-}
+.cc-logo { height: 2.6rem; width: auto; flex-shrink: 0; }
 
 /* =============================================================
    Layout breakpoints
    ============================================================= */
 
-/* Large screens / TVs: drop the max-width, use the whole display,
-   and give the headline numbers more weight. */
+/* Wide enough for value and trend line side by side in each tile. */
+@media (min-width: 1000px) {
+  .tile { flex-direction: row; align-items: stretch; }
+  .tile-main { flex: 0 0 15rem; }
+}
+
+/* Large screens / TVs: use the whole display, bigger headline numbers. */
 @media (min-width: 1600px) {
   #app { max-width: none; padding: 2.2vh 2.5vw; }
 }
 @media (min-width: 1600px) and (orientation: landscape) {
-  body:not(.embedded) .site-name { font-size: 3rem; }
-  body:not(.embedded) .site-logo { height: 5.3rem; }
-  body:not(.embedded) .tile-number { font-size: 4.2rem; }
-  body:not(.embedded) .pair-row .tile-number { font-size: 2.6rem; }
-  body:not(.embedded) .wind-cardinal { font-size: 2.6rem; }
-  body:not(.embedded) .wind-arrow { width: 3.2rem; height: 3.2rem; }
-  body:not(.embedded) .side-stat .wind-cardinal { font-size: 1.9rem; }
-  body:not(.embedded) .side-stat .wind-arrow { width: 2.4rem; height: 2.4rem; }
+  body:not(.embedded) .cc-title { font-size: 3.2rem; }
+  body:not(.embedded) .tile-number { font-size: 4rem; }
+  body:not(.embedded) .tile-main { flex-basis: 19rem; }
+  body:not(.embedded) .wind-cardinal { font-size: 2.2rem; }
+  body:not(.embedded) .wind-arrow { width: 3rem; height: 3rem; }
 }
 
-/* Phones: 2 columns, wide tile spans the row (dense flow moves it last),
-   sizes nudged. */
+/* Phones: still two columns, so the comparison stays side by side; the
+   heading stacks and the details shrink. */
 @media (max-width: 700px) {
-  #app { padding: 0.7rem 0.85rem 1.4rem; }
-  .site-card { padding: 1.1rem; min-height: 0; }
-  .site-name { font-size: 1.9rem; }
-  .site-region { display: none; }    /* just the station name on phones */
-  .site-logo { display: none; }      /* logo is the home-screen / tab icon there instead */
-  .site-title { gap: 0.75rem; }
-  .obs-time { text-align: left; }
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
-  .tile { padding: 0.8rem 0.85rem 0.6rem; }
-  .tile-number { font-size: 2.2rem; }
-  /* Wind direction / pressure trend drop onto their own line under the value */
-  .wind-dir { flex-basis: 100%; margin: 0.3rem 0 0; padding-left: 0; border-left: 0; }
-  .tile-records { justify-content: start; text-align: left; }
-  .tile.wide { grid-column: 1 / -1; }
-  .tile-label { min-height: 0; }
+  #app { padding: 0.7rem 0.6rem 1.2rem; }
+  .cc-title { font-size: 1.9rem; }
+  .vs-line { font-size: 0.93rem; }
+  .sides { gap: 0.5rem; }
+  .side-head {
+    padding: 0.7rem 0.75rem;
+    grid-template-columns: 1fr;
+    grid-template-areas: "name" "place" "time" "clock";
+  }
+  .side-name { font-size: 1.5rem; }
+  .side-detail { display: none; }
+  .obs-time, .side-clock { text-align: left; margin-top: 0.3rem; }
+  .side-clock { margin-top: 0; white-space: normal; }
+  .tile { padding: 0.7rem 0.75rem 0.55rem; }
+  .tile-number { font-size: 2.1rem; }
+  .tile-alt { font-size: 0.8rem; }
+  .wind-arrow { width: 1.7rem; height: 1.7rem; }
+  .wind-cardinal { font-size: 1.2rem; }
+  .feels-like { white-space: normal; font-size: 0.75rem; }
+  :root { --axis-w: 2rem; }
+  #cc-footer { flex-direction: column; align-items: flex-start; }
 }
 
-/* Very small phones: single column. */
+/* Very small phones: one column, all of Madison then all of Lake Bonney. */
 @media (max-width: 360px) {
-  .tiles { grid-template-columns: minmax(0, 1fr); }
-  .tile.wide .pair { flex-direction: column; }
+  .sides { grid-template-columns: minmax(0, 1fr); }
+  body:not(.embedded) .sides { grid-template-rows: none; }
+  .col-b { order: 1; }
 }
 
-/* Short landscape screens (phone held sideways): compact 3 × 2 grid, so the
-   map still fits and nothing is squeezed into a fifth of the width. */
+/* Short landscape screens (phone held sideways): compact. */
 @media (max-height: 500px) and (orientation: landscape) {
   body:not(.embedded) #app { min-height: 0; }
-  #app { padding: 0.6rem 0.85rem 1rem; }
-  .site-card { min-height: 0; padding: 0.9rem 1rem; }
-  .site-head { margin-bottom: 0.8rem; padding-bottom: 0.6rem; }
-  .site-name { font-size: 1.6rem; }
-  .site-logo, .site-region { display: none; }   /* phone held sideways: same as upright */
-  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
-  .tile { padding: 0.6rem 0.7rem 0.5rem; }
-  .tile.wide { grid-column: auto; }
-  .tile.wide .pair { flex-direction: column; gap: 0.5rem; }
+  .cc-title { font-size: 1.6rem; }
+  .tile { flex-direction: row; padding: 0.5rem 0.7rem; }
+  .tile-main { flex: 0 0 10rem; }
   .tile-number { font-size: 1.7rem; }
-  .pair-row .tile-number { font-size: 1.3rem; }
-  .wind-cardinal { font-size: 1.2rem; }
-  .wind-arrow { width: 1.6rem; height: 1.6rem; }
-  .side-stat { flex-basis: 100%; margin: 0.3rem 0 0; padding-left: 0; border-left: 0; }
-  .tile-label { font-size: 0.7rem; }
+  .side-name { font-size: 1.4rem; }
 }

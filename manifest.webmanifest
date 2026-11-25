@@ -1,7 +1,7 @@
 {
-  "name": "MCM LTER Current Conditions",
-  "short_name": "MCM Weather",
-  "description": "Latest observations from the McMurdo Dry Valleys LTER weather stations.",
+  "name": "Mad City / McMurdo",
+  "short_name": "Mad/McMurdo",
+  "description": "Current weather in Madison, Wisconsin, side by side with Lake Bonney in Antarctica's McMurdo Dry Valleys.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

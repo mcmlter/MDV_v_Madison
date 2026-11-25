@@ -4,17 +4,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MCM Current Conditions</title>
+  <title>Mad City / McMurdo</title>
   <meta name="description"
-    content="Latest observations from McMurdo Dry Valleys LTER weather stations, rotating through sites with recent data." />
+    content="Current air temperature, wind and wind chill in Madison, Wisconsin, side by side with Lake Bonney in Antarctica's McMurdo Dry Valleys." />
 
   <!-- Icons: browser tab, iPhone/iPad home screen, Android / installed app -->
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48" />
   <link rel="icon" type="image/png" href="img/icons/favicon-32.png" sizes="32x32" />
   <link rel="apple-touch-icon" href="img/icons/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <!-- Opened from the home screen: full-screen, with a short name under the icon -->
-  <meta name="apple-mobile-web-app-title" content="MCM Weather" />
+  <meta name="apple-mobile-web-app-title" content="Mad City / McMurdo" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -27,25 +26,23 @@
   <div id="app">
 
     <header id="cc-header">
-      <div class="cc-kicker">
-        Current Conditions
-      </div>
-      <div class="cc-clock-wrap">
-        <span class="cc-clock-label">UTC +13 (McMurdo Time)</span>
-        <span id="cc-clock"></span>
-      </div>
+      <div class="cc-kicker">Current Conditions</div>
+      <h1 class="cc-title">Mad City <span class="cc-slash">/</span> McMurdo</h1>
+      <p id="vs-line" class="vs-line" aria-live="polite"></p>
     </header>
 
-    <main id="stage" aria-live="polite">
-      <section id="site-card" class="site-card">
-        <!-- populated by app.js -->
-        <p class="cc-message">Loading latest observations…</p>
-      </section>
+    <main id="sides" class="sides" aria-live="polite">
+      <!-- populated by app.js -->
     </main>
 
     <footer id="cc-footer">
-      <div id="site-dots" aria-label="Sites reporting in the last 6 hours"></div>
-      <div id="progress" aria-hidden="true"><div id="progress-bar"></div></div>
+      <img id="cc-logo" class="cc-logo" src="img/MCM_bigger_better_trans.png" alt="MCM LTER" />
+      <p>
+        Madison: data courtesy of SSEC/AOSS, UW–Madison (AOSS Tower).
+        Lake Bonney: McMurdo Dry Valleys LTER, provisional near-real-time data, not quality-controlled.
+        Trend lines are the 24 hours up to each station's latest reading, on a shared scale.
+        Wind chill uses the US NWS / Environment Canada formula; it equals the air temperature above 50 °F or in winds of 3 mph or less.
+      </p>
     </footer>
 
   </div>
@@ -53,7 +50,11 @@
   <script src="config.js"></script>
   <script src="app.js"></script>
   <script>
-    // Same iframe auto-height hook as the main viewer (for WordPress embeds).
+    // Logo from config (null hides it).
+    if (!CONFIG.logoImage) document.getElementById('cc-logo').remove();
+    else document.getElementById('cc-logo').src = CONFIG.logoImage;
+
+    // iframe auto-height hook (for WordPress embeds).
     function sendHeight() {
       window.parent.postMessage({ frameHeight: document.body.scrollHeight }, '*');
     }
